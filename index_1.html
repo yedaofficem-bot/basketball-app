@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f5cdb0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="אימון כדורסל">
+<title>תוכנית האימונים שלי - כדורסל</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23c0704a'/%3E%3Ctext x='50' y='66' font-size='60' text-anchor='middle'%3E%F0%9F%8F%80%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23c0704a'/%3E%3Ctext x='50' y='66' font-size='60' text-anchor='middle'%3E%F0%9F%8F%80%3C/text%3E%3C/svg%3E">
+
+<!-- Inline Web App Manifest (so "Add to Home Screen" works) -->
+<link rel="manifest" id="manifest-link">
+
+<style>
+  :root{
+    --court:#f5cdb0; --court-dark:#f0bd96; --line:#ffffff;
+    --ink:#1a1410; --panel:#fffaf2; --accent:#e85d2a;
+    --accent2:#2f8f5b; --gold:#f0b429; --muted:#8a7c70;
+    --title-blue:#1d4ed8; --title-yellow:#f4c430;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; font-family:'Heebo','Segoe UI',sans-serif; background:var(--court-dark); color:var(--ink); overscroll-behavior:none;}
+  #app{
+    min-height:100vh;
+    min-height:100dvh;
+    background:linear-gradient(180deg, var(--court) 0%, var(--court-dark) 100%);
+    padding:16px;
+    padding-top:calc(16px + env(safe-area-inset-top));
+    padding-bottom:calc(80px + env(safe-area-inset-bottom));
+    position:relative;
+    overflow-x:hidden;
+  }
+  .bg-ball{
+    position:fixed; z-index:0; pointer-events:none;
+    font-size:380px; line-height:1; opacity:.35;
+    top:-60px; right:-90px; transform:rotate(15deg);
+  }
+  .bg-ball.bottom{
+    top:auto; right:auto; left:-110px; bottom:-90px;
+    transform:rotate(-12deg); font-size:300px; opacity:.3;
+  }
+  .view{position:relative; z-index:1; max-width:480px; margin:0 auto; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)}}
+
+  h1,h2,h3{margin:0; color:var(--title-blue);}
+  .card{background:var(--panel); border-radius:16px; padding:18px; box-shadow:0 4px 16px rgba(0,0,0,.15); margin-bottom:12px;}
+  .btn{border:none; border-radius:12px; padding:14px 22px; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-secondary{background:var(--panel); color:var(--ink); border:2px solid var(--muted);}
+  .btn:active{transform:scale(.97);}
+  .muted{color:var(--muted); font-size:13px;}
+
+  .header{text-align:center; margin-bottom:16px;}
+  .header .ball{font-size:40px; animation:bounce 2s ease-in-out infinite;}
+  @keyframes bounce{0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)}}
+  .header h1{color:var(--title-blue); font-size:22px; font-weight:800; margin:6px 0 2px;}
+  .header .sub{color:var(--title-yellow); font-size:13px; font-weight:800; display:inline-block; background:#000; padding:4px 14px; border-radius:20px; margin-top:4px;}
+
+  .session-row{display:flex; justify-content:space-between; align-items:center; padding:16px;}
+  .session-row .name{font-weight:800; font-size:17px; color:var(--title-blue);}
+
+  /* Bottom nav */
+  .navbar{
+    position:fixed; bottom:0; left:0; right:0; z-index:5;
+    background:var(--panel); display:flex; justify-content:space-around;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow:0 -2px 12px rgba(0,0,0,.15);
+  }
+  .nav-btn{flex:1; text-align:center; border:none; background:none; font-family:inherit; padding:6px 0; cursor:pointer; color:var(--muted); font-size:11px; font-weight:700;}
+  .nav-btn .icon{font-size:22px; display:block; margin-bottom:2px;}
+  .nav-btn.active{color:var(--accent);}
+
+  /* Timer */
+  .timer-wrap{position:relative; width:180px; height:180px; margin:0 auto 20px;}
+  .timer-text{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:38px; font-weight:800; font-family:monospace; color:var(--title-blue);}
+  .dots{display:flex; gap:6px; justify-content:center; margin-bottom:14px;}
+  .dot{width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.4);}
+  .dot.done{background:var(--accent2);}
+  .dot.now{background:var(--gold);}
+
+  /* Journal */
+  .week-strip{display:flex; justify-content:space-between; gap:6px; margin-bottom:10px;}
+  .day-cell{flex:1; text-align:center; border-radius:12px; padding:8px 2px; background:#f6efe4;}
+  .day-cell.done{background:var(--gold);}
+  .day-cell .dname{font-size:11px; font-weight:700; color:var(--muted);}
+  .day-cell .demoji{font-size:22px; margin-top:2px;}
+  .day-cell.today{outline:2px solid var(--accent); outline-offset:1px;}
+
+  .stickerbox{display:flex; flex-wrap:wrap; gap:8px;}
+  .sticker{width:42px; height:42px; border-radius:10px; background:#fdf0e0; display:flex; align-items:center; justify-content:center; font-size:20px;}
+
+  .bars{display:flex; align-items:flex-end; gap:6px; height:90px;}
+  .bar-col{flex:1; text-align:center;}
+  .bar{border-radius:4px 4px 0 0; margin-bottom:4px; transition:height .4s ease;}
+
+  .celebrate{text-align:center; background:var(--gold); animation:pop .4s ease;}
+  @keyframes pop{0%{transform:scale(.8); opacity:0} 60%{transform:scale(1.05)} 100%{transform:scale(1); opacity:1}}
+
+  .progress-balls{display:flex; justify-content:center; gap:10px;}
+  .pball{width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; background:#eee; border:2px dashed var(--muted);}
+  .pball.filled{background:var(--gold); border:none; animation:pop .3s ease;}
+
+  .mood-row{display:flex; gap:8px; justify-content:center; margin-top:8px;}
+  .mood-btn{font-size:26px; background:#f6efe4; border:none; border-radius:10px; padding:8px 10px; cursor:pointer;}
+  .mood-btn.selected{background:var(--gold);}
+
+  .install-banner{
+    position:fixed; bottom:70px; left:12px; right:12px; z-index:10;
+    background:var(--panel); border-radius:14px; padding:12px 14px;
+    box-shadow:0 4px 16px rgba(0,0,0,.25); display:flex; align-items:center; gap:10px;
+    max-width:480px; margin:0 auto;
+  }
+  .install-banner button{margin-right:auto; background:var(--accent); color:#fff; border:none; border-radius:10px; padding:8px 12px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .install-banner .x{background:none; border:none; font-size:18px; color:var(--muted); cursor:pointer; padding:4px;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="bg-ball">🏀</div>
+  <div class="bg-ball bottom">🏀</div>
+  <div class="view" id="view"></div>
+</div>
+
+<div class="navbar" id="navbar">
+  <button class="nav-btn" data-view="home"><span class="icon">🏀</span>אימונים</button>
+  <button class="nav-btn" data-view="journal"><span class="icon">📅</span>יומן שבועי</button>
+  <button class="nav-btn" data-view="week"><span class="icon">📊</span>התקדמות</button>
+</div>
+
+<script>
+/* =================== DATA =================== */
+const SESSIONS = [
+  { id:0, name:'אימון א׳', focus:'דריבל וקליעה', drills:[
+    {id:'a1', name:'חימום וריצה קלה', minutes:5, tip:'ריצה קלה היקפית + מתיחות דינמיות'},
+    {id:'a2', name:'דריבל בעמידה - יד ימין/שמאל', minutes:8, tip:'כדרור נמוך, עיניים קדימה ולא לכדור'},
+    {id:'a3', name:'דריבל בתנועה - קווי מגרש', minutes:8, tip:'הליכה→ריצה, החלפת ידיים בכל קו'},
+    {id:'a4', name:'קליעה מתחת לסל (לאיאפים)', minutes:10, tip:'10 זריקות מימין, 10 משמאל, חזרה'},
+    {id:'a5', name:'קליעה מנקודה קבועה', minutes:10, tip:'בחר נקודה, 5 זריקות ואז מעבר'},
+    {id:'a6', name:'ספרינטים קצרים', minutes:6, tip:'6 ספרינטים על רוחב המגרש, מנוחה בין'},
+  ]},
+  { id:1, name:'אימון ב׳', focus:'מסירות והגנה', drills:[
+    {id:'b1', name:'חימום וקפיצות קלות', minutes:5, tip:'קפיצות מקום, פעימות גוף קלות'},
+    {id:'b2', name:'מסירות לקיר - חזה ופיינטבול', minutes:10, tip:'מסירת חזה, ואז מסירת קפיצה לקיר'},
+    {id:'b3', name:'תנועת רגליים הגנתית - סקייטינג', minutes:10, tip:'גב ישר, ידיים פתוחות, צעדים קטנים'},
+    {id:'b4', name:'דריבל עם שינוי כיוון', minutes:8, tip:'קרוסאובר, מעבר ידיים בין רגליים'},
+    {id:'b5', name:'קליעת עונשין', minutes:10, tip:'5 זריקות, רשום כמה נכנסו'},
+    {id:'b6', name:'ריצת מגרש מלא הלוך-חזור', minutes:7, tip:'5 חזרות, קצב קבוע ולא ספרינט מלא'},
+  ]},
+  { id:2, name:'אימון ג׳', focus:'הכל ביחד', drills:[
+    {id:'c1', name:'חימום משולב', minutes:6, tip:'ריצה + מתיחות + קפיצות קלות'},
+    {id:'c2', name:'דריבל מתקדם - שילוב תרגילים', minutes:8, tip:'בחר 2 תרגילי דריבל מאימון א/ב וערבב'},
+    {id:'c3', name:'מסירות בתנועה', minutes:8, tip:'הליכה עם מסירות לקיר כל 3 צעדים'},
+    {id:'c4', name:'תנועת רגליים + קליעה', minutes:8, tip:'סקייטינג קצר ואז זריקה - חזור 6 פעמים'},
+    {id:'c5', name:'תחרות קליעה עצמית', minutes:10, tip:'נסה לשבור שיא שבועי של זריקות רצופות'},
+    {id:'c6', name:'מתיחות נעילה', minutes:5, tip:'מתיחות סטטיות לכל הגוף, נשימות עמוקות'},
+  ]},
+];
+const TOTAL_MIN = SESSIONS[0].drills.reduce((s,d)=>s+d.minutes,0);
+const STICKERS = ['🏀','⭐','🔥','🏆','💪','🎯','👟','🌟','🥇','⚡'];
+const MOODS = ['😴','😐','🙂','😄','🤩'];
+const GOAL = 3;
+
+/* =================== STATE / STORAGE =================== */
+const STORE_KEY = 'bball-app-v2';
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { history: [], moods: {} }; // history: [{date, sessionId, totalMinutes}], moods: {date: moodIdx}
+}
+function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+let state = loadState();
+
+let current = { view:'home', sessionIdx:0, drillIdx:0, secondsLeft:0, running:false, elapsed:0, timerId:null };
+
+/* =================== HELPERS =================== */
+function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function weekStart(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  const day = d.getDay();
+  d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+function dayName(idx){ return ['א','ב','ג','ד','ה','ו','ש'][idx]; }
+const curWeekStart = weekStart(todayISO());
+function sessionsThisWeek(){ return state.history.filter(h=>weekStart(h.date)===curWeekStart).length; }
+function calcStreak(){
+  const weeks = {};
+  state.history.forEach(h=>{ const w=weekStart(h.date); weeks[w]=(weeks[w]||0)+1; });
+  let streak=0;
+  let cursor = new Date(curWeekStart+'T00:00:00');
+  if((weeks[curWeekStart]||0) >= GOAL) streak++;
+  cursor.setDate(cursor.getDate()-7);
+  while(true){
+    const ws = cursor.toISOString().slice(0,10);
+    if((weeks[ws]||0) >= GOAL){ streak++; cursor.setDate(cursor.getDate()-7); }
+    else break;
+  }
+  return streak;
+}
+
+/* =================== RENDER ROUTER =================== */
+function render(){
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view === current.view ||
+      (current.view==='session' && b.dataset.view==='home'));
+  });
+  const v = document.getElementById('view');
+  if(current.view==='home') v.innerHTML = renderHome();
+  else if(current.view==='session') v.innerHTML = renderSession();
+  else if(current.view==='journal') v.innerHTML = renderJournal();
+  else if(current.view==='week') v.innerHTML = renderWeek();
+  attachHandlers();
+}
+
+/* =================== HOME =================== */
+function renderHome(){
+  const sw = sessionsThisWeek();
+  const streak = calcStreak();
+  let rows = SESSIONS.map((s,idx)=>`
+    <div class="card session-row">
+      <div>
+        <div class="name">${s.name}</div>
+        <div class="muted">
+          <span style="background:#000; color:var(--title-yellow); font-weight:700; padding:2px 8px; border-radius:6px; display:inline-block;">${s.focus}</span>
+          <span style="background:#000; color:var(--title-yellow); font-weight:700; padding:2px 8px; border-radius:6px; display:inline-block;">${TOTAL_MIN} דק׳</span>
+        </div>
+      </div>
+      <button class="btn" data-action="start" data-idx="${idx}" style="background:#a8431f; color:var(--title-yellow);">התחל ▶</button>
+    </div>
+  `).join('');
+
+  return `
+    <div class="header">
+      <div class="ball">🏀</div>
+      <h1>תוכנית האימונים שלי</h1>
+      <div class="sub">${GOAL} אימונים בשבוע · ${TOTAL_MIN} דקות לאימון</div>
+    </div>
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:800; display:inline-block; background:#000; color:var(--title-yellow); padding:2px 10px; border-radius:6px;">השבוע</div>
+        <div style="font-size:22px; font-weight:800; color:var(--title-blue);">${sw} / ${GOAL} אימונים</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:32px;">${streak>0?'🔥':'🏀'}</div>
+        <div style="font-weight:800; margin-top:4px; display:inline-block; background:#000; color:var(--title-yellow); padding:2px 10px; border-radius:6px;">${streak>0?streak+' שבועות רצופים!':'בואו נתחיל'}</div>
+      </div>
+    </div>
+    ${rows}
+  `;
+}
+
+/* =================== SESSION / TIMER =================== */
+function startSession(idx){
+  current.sessionIdx = idx;
+  current.drillIdx = 0;
+  current.elapsed = 0;
+  const drill = SESSIONS[idx].drills[0];
+  current.secondsLeft = drill.minutes*60;
+  current.running = true;
+  current.view = 'session';
+  render();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(current.timerId);
+  current.timerId = setInterval(()=>{
+    if(!current.running) return;
+    if(current.secondsLeft <= 1){
+      current.elapsed += 1;
+      nextDrill(true);
+      return;
+    }
+    current.secondsLeft -= 1;
+    current.elapsed += 1;
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function updateTimerDisplay(){
+  const session = SESSIONS[current.sessionIdx];
+  const drill = session.drills[current.drillIdx];
+  const total = drill.minutes*60;
+  const pct = Math.round(((total-current.secondsLeft)/total)*100);
+  const ring = document.getElementById('ring');
+  const txt = document.getElementById('timer-text');
+  if(ring){
+    const C = 2*Math.PI*80;
+    ring.style.strokeDashoffset = C*(1-pct/100);
+  }
+  if(txt) txt.textContent = fmt(current.secondsLeft);
+}
+
+function nextDrill(auto){
+  const session = SESSIONS[current.sessionIdx];
+  if(current.drillIdx < session.drills.length-1){
+    current.drillIdx += 1;
+    current.elapsed = 0;
+    current.secondsLeft = session.drills[current.drillIdx].minutes*60;
+    render();
+  } else {
+    finishSession();
+  }
+}
+
+function finishSession(){
+  clearInterval(current.timerId);
+  const session = SESSIONS[current.sessionIdx];
+  const totalMinutes = session.drills.reduce((s,d)=>s+d.minutes,0);
+  state.history.push({ date: todayISO(), sessionId: session.id, totalMinutes });
+  saveState();
+  current.view = 'week';
+  current.celebrate = true;
+  render();
+  setTimeout(()=>{ current.celebrate = false; }, 2500);
+}
+
+function renderSession(){
+  const session = SESSIONS[current.sessionIdx];
+  const drill = session.drills[current.drillIdx];
+  const total = drill.minutes*60;
+  const pct = Math.round(((total-current.secondsLeft)/total)*100);
+  const C = 2*Math.PI*80;
+  const dots = session.drills.map((d,i)=>{
+    let cls = 'dot';
+    if(i < current.drillIdx) cls += ' done';
+    else if(i === current.drillIdx) cls += ' now';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+  const nextInfo = current.drillIdx < session.drills.length-1
+    ? `<div class="muted" style="text-align:center; color:var(--title-blue); opacity:.85; margin-top:10px; font-weight:700;">הבא: ${session.drills[current.drillIdx+1].name} (${session.drills[current.drillIdx+1].minutes} דק׳)</div>`
+    : '';
+
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <button class="btn btn-secondary" data-action="exit" style="padding:8px 14px;">✕ חזרה</button>
+      <div style="color:var(--title-blue); font-weight:800;">${session.name} · תרגיל ${current.drillIdx+1}/${session.drills.length}</div>
+    </div>
+    <div class="dots">${dots}</div>
+    <div class="card" style="text-align:center; padding:28px 20px;">
+      <div style="font-size:13px; font-weight:700; color:var(--accent); margin-bottom:6px;">${drill.minutes} דקות</div>
+      <h2 style="font-size:22px; font-weight:800; margin-bottom:10px;">${drill.name}</h2>
+      <p class="muted" style="margin-bottom:24px;">${drill.tip}</p>
+      <div class="timer-wrap">
+        <svg width="180" height="180" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="80" fill="none" stroke="#eee" stroke-width="12"/>
+          <circle id="ring" cx="90" cy="90" r="80" fill="none" stroke="var(--accent)" stroke-width="12"
+            stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}" stroke-linecap="round"
+            transform="rotate(-90 90 90)" style="transition: stroke-dashoffset 1s linear;"/>
+        </svg>
+        <div class="timer-text" id="timer-text">${fmt(current.secondsLeft)}</div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn btn-primary" data-action="pause">${current.running ? '⏸ השהה' : '▶ המשך'}</button>
+        <button class="btn btn-secondary" data-action="skip">סיים תרגיל ⏭</button>
+      </div>
+    </div>
+    ${nextInfo}
+  `;
+}
+
+/* =================== JOURNAL (weekly fun view) =================== */
+function renderJournal(){
+  // Build current week (Sun-Sat)
+  const days = [];
+  const ws = new Date(curWeekStart+'T00:00:00');
+  for(let i=0;i<7;i++){
+    const d = new Date(ws);
+    d.setDate(d.getDate()+i);
+    const iso = d.toISOString().slice(0,10);
+    const session = state.history.find(h=>h.date===iso);
+    const mood = state.moods[iso];
+    days.push({ iso, idx:i, session, mood, isToday: iso===todayISO() });
+  }
+
+  const strip = days.map(d=>{
+    let cls = 'day-cell';
+    if(d.session) cls += ' done';
+    if(d.isToday) cls += ' today';
+    const emoji = d.session ? '🏀' : (d.mood!==undefined ? MOODS[d.mood] : '·');
+    return `<div class="${cls}">
+      <div class="dname">יום ${dayName(d.idx)}</div>
+      <div class="demoji">${emoji}</div>
+    </div>`;
+  }).join('');
+
+  const sw = sessionsThisWeek();
+  const streak = calcStreak();
+
+  // Today's mood picker
+  const todayMood = state.moods[todayISO()];
+  const moodBtns = MOODS.map((m,i)=>`
+    <button class="mood-btn ${todayMood===i?'selected':''}" data-action="mood" data-idx="${i}">${m}</button>
+  `).join('');
+
+  // Funny streak message
+  let streakMsg = '';
+  if(streak >= 3) streakMsg = `🔥🔥🔥 ${streak} שבועות רצופים - אתה ב"אש"!`;
+  else if(streak === 2) streakMsg = `🔥 שבוע שני ברצף! ממשיכים!`;
+  else if(streak === 1) streakMsg = `⭐ שבוע ראשון הושלם! קדימה לעוד אחד`;
+  else streakMsg = `בוא נשלים ${GOAL} אימונים השבוע ונתחיל רצף 🔥`;
+
+  // Total sessions all-time
+  const totalAll = state.history.length;
+
+  return `
+    <div class="header" style="margin-bottom:10px;">
+      <h1 style="color:var(--title-blue);">יומן שבועי 📅</h1>
+      <div class="sub">שבוע נוכחי · ${sw}/${GOAL} אימונים</div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">השבוע שלי</div>
+      <div class="week-strip">${strip}</div>
+      <div class="muted" style="text-align:center; margin-top:4px;">🏀 = אימון הושלם</div>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <div style="font-weight:700; margin-bottom:6px;">איך מרגישים היום?</div>
+      <div class="mood-row">${moodBtns}</div>
+    </div>
+
+    <div class="card" style="text-align:center; background:linear-gradient(135deg, var(--gold), #ffd76b);">
+      <div style="font-size:17px; font-weight:800; color:var(--title-blue);">${streakMsg}</div>
+    </div>
+
+    <div class="card" style="display:flex; justify-content:space-around; text-align:center;">
+      <div>
+        <div style="font-size:26px; font-weight:800; color:var(--title-blue);">${totalAll}</div>
+        <div class="muted">אימונים בסה״כ</div>
+      </div>
+      <div>
+        <div style="font-size:26px; font-weight:800; color:var(--title-yellow); -webkit-text-stroke:1px var(--title-blue);">${streak}</div>
+        <div class="muted">שבועות רצופים</div>
+      </div>
+      <div>
+        <div style="font-size:26px; font-weight:800; color:var(--title-blue);">${state.history.reduce((s,h)=>s+h.totalMinutes,0)}</div>
+        <div class="muted">דקות אימון</div>
+      </div>
+    </div>
+  `;
+}
+
+/* =================== PROGRESS / WEEK VIEW =================== */
+function renderWeek(){
+  const sw = sessionsThisWeek();
+  const streak = calcStreak();
+
+  const balls = Array.from({length:GOAL}).map((_,i)=>{
+    const filled = i < sw;
+    return `<div class="pball ${filled?'filled':''}">${filled?'🏀':''}</div>`;
+  }).join('');
+
+  const goalMsg = sw>=GOAL ? `<div style="margin-top:10px; font-weight:800; color:var(--accent2); text-align:center;">🏆 השלמת את המטרה השבועית!</div>` : '';
+
+  const stickers = state.history.map((h,i)=>{
+    const s = SESSIONS[h.sessionId];
+    return `<div class="sticker" title="${h.date} · ${s.name} · ${h.totalMinutes} דק׳">${STICKERS[i % STICKERS.length]}</div>`;
+  }).join('') || `<div class="muted">סיים אימון ראשון כדי לקבל מדבקה!</div>`;
+
+  // Last 8 weeks bar chart
+  const bars = [];
+  for(let i=7;i>=0;i--){
+    const d = new Date(curWeekStart+'T00:00:00');
+    d.setDate(d.getDate()-i*7);
+    const ws = d.toISOString().slice(0,10);
+    const count = state.history.filter(h=>weekStart(h.date)===ws).length;
+    bars.push(count);
+  }
+  const barEls = bars.map(c=>{
+    const h = Math.max(8, (c/GOAL)*70);
+    const color = c>=GOAL ? 'var(--accent2)' : 'var(--accent)';
+    return `<div class="bar-col"><div class="bar" style="height:${h}px; background:${color};"></div><div class="muted" style="font-size:10px;">${c}</div></div>`;
+  }).join('');
+
+  const celebrate = current.celebrate ? `
+    <div class="card celebrate">
+      <div style="font-size:32px;">🎉🏀🎉</div>
+      <div style="font-weight:800; font-size:18px; color:var(--title-blue);">כל הכבוד! סיימת אימון!</div>
+    </div>` : '';
+
+  return `
+    <div class="header" style="margin-bottom:10px;">
+      <h1 style="color:var(--title-blue);">ההתקדמות שלי 📊</h1>
+    </div>
+    ${celebrate}
+    <div class="card" style="text-align:center;">
+      <div class="muted" style="font-weight:700; margin-bottom:8px;">השבוע: ${sw} מתוך ${GOAL} אימונים</div>
+      <div class="progress-balls">${balls}</div>
+      ${goalMsg}
+    </div>
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:10px;">אוסף המדבקות 🏅</div>
+      <div class="stickerbox">${stickers}</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:10px;">היסטוריה שבועית</div>
+      <div class="bars">${barEls}</div>
+      <div class="muted" style="text-align:center; margin-top:4px;">8 שבועות אחרונים</div>
+    </div>
+  `;
+}
+
+/* =================== EVENT HANDLERS =================== */
+function attachHandlers(){
+  document.querySelectorAll('[data-action="start"]').forEach(b=>{
+    b.onclick = ()=> startSession(parseInt(b.dataset.idx,10));
+  });
+  const exitBtn = document.querySelector('[data-action="exit"]');
+  if(exitBtn) exitBtn.onclick = ()=>{ current.running=false; clearInterval(current.timerId); current.view='home'; render(); };
+  const pauseBtn = document.querySelector('[data-action="pause"]');
+  if(pauseBtn) pauseBtn.onclick = ()=>{ current.running=!current.running; render(); };
+  const skipBtn = document.querySelector('[data-action="skip"]');
+  if(skipBtn) skipBtn.onclick = ()=> nextDrill(false);
+  document.querySelectorAll('[data-action="mood"]').forEach(b=>{
+    b.onclick = ()=>{
+      state.moods[todayISO()] = parseInt(b.dataset.idx,10);
+      saveState();
+      render();
+    };
+  });
+}
+
+document.getElementById('navbar').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.nav-btn');
+  if(!btn) return;
+  clearInterval(current.timerId);
+  current.running = false;
+  current.view = btn.dataset.view;
+  render();
+});
+
+/* =================== PWA: inline manifest + service worker for offline/installable =================== */
+const manifest = {
+  name: "תוכנית האימונים שלי - כדורסל",
+  short_name: "אימון כדורסל",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#f0bd96",
+  theme_color: "#f5cdb0",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23c0704a'/%3E%3Ctext x='50' y='66' font-size='60' text-anchor='middle'%3E%F0%9F%8F%80%3C/text%3E%3C/svg%3E", sizes:"192x192", type:"image/svg+xml" }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+document.getElementById('manifest-link').setAttribute('href', URL.createObjectURL(manifestBlob));
+
+/* Initial render */
+render();
+</script>
+</body>
+</html>
